@@ -1,67 +1,92 @@
 # Certificate Generation System (ACME)
 
-**Version:** 1.0.0
-**Last Updated:** Dec 6, 2026
-**Author:** Ahmed Alghazali
+![Excel](https://img.shields.io/badge/Excel-VBA-217346?logo=microsoftexcel&logoColor=white)
+![Word](https://img.shields.io/badge/Word-templates-2B579A?logo=microsoftword&logoColor=white)
+![Outlook](https://img.shields.io/badge/Outlook-email-0078D4?logo=microsoftoutlook&logoColor=white)
+
+**Version:** 1.0.0 | **Last updated:** Dec 6, 2026 | **Author:** Ahmed Alghazali
 
 ## Overview
 
-This repository contains a sanitized and white-labeled suite of tools for programmatically generating official digital certificates. The system uses VBA macros embedded within an Excel workbook to drive Microsoft Word templates, which in turn handle PDF export and optional email dispatch via Outlook.
+A sanitized, white-labeled toolkit for generating official digital certificates in bulk. VBA macros inside an Excel workbook read a list of participants, fill Microsoft Word templates, export each certificate as a PDF, and optionally prepare an email in Outlook.
 
-***⚠️ SECURITY WARNING: DO NOT DISTRIBUTE OR USE THIS CODE WITH LIVE PRODUCTION DATA UNTIL ALL PLACEHOLDERS AND CONFIGURATIONS ARE UPDATED ACCORDING TO THE GUIDELINES BELOW.***
+> **Security warning:** Do not use this code with live production data until all placeholders and configuration values are updated as described below.
 
-## Prerequisites (Developer Machine)
+## Screenshot
 
-To run this system, the developer's machine must have:
-1.  **Microsoft Excel:** (Latest version recommended for macro compatibility).
-2.  **Microsoft Word:** (Required for template manipulation and PDF export).
-3.  **Outlook Client:** (Recommended if email dispatch is required. The VBA can fall back gracefully if unavailable.)
+![Sample generated certificate](docs/screenshots/certificate.png)
 
-## 🛠️ Developer Setup & Maintenance
+## How it works
 
-### 1. Initial Setup
+```mermaid
+flowchart LR
+    A["Excel sheet<br/>one row per person"] --> B["VBA macro<br/>Module1.bas"]
+    B --> C{"Certificate type"}
+    C --> D["COC template<br/>Completion"]
+    C --> E["COP template<br/>Participation"]
+    C --> F["COT template<br/>Training"]
+    C --> G["COE template<br/>Excellence"]
+    D & E & F & G --> H["Word fills placeholders<br/>and verification link"]
+    H --> I["Export as PDF"]
+    I --> J["PDF link saved in Excel"]
+    I --> K["Outlook email draft"]
+```
 
-*   **Dependencies:** Ensure all necessary templates (`*.docx`) are present in the `templates/` subdirectory.
-*   **Environment Variables:** Check any global environment variables that might influence template paths or URLs.
+## Prerequisites
 
-### 2. Template Management (The Core Asset)
+- **Microsoft Excel** (latest version recommended for macro support)
+- **Microsoft Word** (template filling and PDF export)
+- **Outlook** (optional, for email drafts; the macro falls back gracefully if it is missing)
 
-This folder contains your master, editable certificate designs. Any changes to branding, layout, or included fields **must** be made here first.
+## Setup
+
+1. Make sure all certificate templates (`*.docx`) are in the templates folder.
+2. Check any environment settings that affect template paths or URLs.
+
+### Templates
 
 | File | Purpose | Notes |
-| :--- | :--- | :--- |
-| `COC_TEMPLATE.docx` | Certificate of Completion (COC) | For final qualification completion. |
-| `COP_TEMPLATE.docx` | Certificate of Participation (COP) | For attendance-based participation. |
-| `COT_TEMPLATE.docx` | Certificate of Training (COT) | For skill acquisition/training units. |
-| `COE_TEMPLATE.docx` | Certificate of Excellence (COE) | Reserved for top performance awards. |
+| --- | --- | --- |
+| `COC_TEMPLATE.docx` | Certificate of Completion | Final qualification completion |
+| `COP_TEMPLATE.docx` | Certificate of Participation | Attendance-based participation |
+| `COT_TEMPLATE.docx` | Certificate of Training | Skill acquisition / training units |
+| `COE_TEMPLATE.docx` | Certificate of Excellence | Top performance awards |
 
-### 3. Customization Points (Inside `src/Module1.bas`)
+Any change to branding, layout or fields must be made in these templates first.
 
-The macro is designed to be highly configurable via constants at the top of `Module1.bas`.
+### Configuration (`src/Module1.bas`)
 
-| Constant | Description | Action Required |
-| :--- | :--- | :--- |
-| `VERIFY_BASE_URL` | The public URL endpoint for certificate verification. | **MUST** point to your live, publicly accessible API route (e.g., `https://mycompany.com/verify/`). |
-| `EMAIL_SIGNATURE` | Name and Title used in automated emails. | Update with the official signing department name. |
+| Constant | Description | Action required |
+| --- | --- | --- |
+| `VERIFY_BASE_URL` | Public URL used for certificate verification | Must point to your live verification page, for example `https://mycompany.com/verify/` |
+| `EMAIL_SIGNATURE` | Name and title used in automated emails | Update with your signing department |
 
-### 4. Execution Workflow (Running the Generation)
+## Usage
 
-1.  **Populate Data:** Open your main workbook (`[WorkbookName].xlsm`) and fill out a row for every certificate required on the **`Certificates`** sheet.
-    *   **Required Columns:** Employee ID, Name, Email, Program Name, Completion Date, Certificate ID, Trainer Name.
-2.  **Run Macro:** Navigate to `Developer Tab > Macros > [MacroName]` (e.g., `Generate_Participation_Certificates`).
-3.  **Review Output:** Check the following columns in the same sheet:
-    *   **H (Certificate Type):** Confirms which template was used.
-    *   **I (PDF Path):** Contains a clickable link to the generated PDF file.
-    *   **J (Email Status):** Shows if the email was successfully buffered (`Email buffered (DRAFT)`) or failed.
+1. Open the workbook and fill one row per certificate on the **Certificates** sheet.
+   - Required columns: Employee ID, Name, Email, Program Name, Completion Date, Certificate ID, Trainer Name.
+2. Go to **Developer tab > Macros** and run the macro, for example `Generate_Participation_Certificates`.
+3. Check the results in the same sheet:
+   - **Column H:** certificate type used
+   - **Column I:** clickable link to the generated PDF
+   - **Column J:** email status (for example `Email buffered (DRAFT)`) or an error
 
-### 🚀 Technical Reference for Developers
+## Technical reference
 
-For debugging, referencing the module directly via VBA is recommended:
+The core routine is:
 
-*   `Private Sub Certificate_Engine(ByVal TemplateFileName As String, ByVal CertTypeName As String)`
-    *(This core function handles document creation, placeholder replacement, and PDF export.)*
+```vb
+Private Sub Certificate_Engine(ByVal TemplateFileName As String, ByVal CertTypeName As String)
+```
 
-**Cleanup Note:** Always ensure you run `WordApp.Quit` and release COM objects to prevent the Word application from hanging in the background.
+It creates the document, replaces placeholders and exports the PDF.
 
----
-***Disclaimer:*** *This code is provided for educational or internal use only. The final operational environment must be secured according to organizational policies.*
+> **Cleanup note:** Always call `WordApp.Quit` and release COM objects, otherwise Word can keep running in the background.
+
+## Pairs well with
+
+The generated certificates can be verified publicly with the companion project **[certificate-verification-system](https://github.com/ahmed-idriss-alghazali/certificate-verification-system)**.
+
+## Disclaimer
+
+This code is provided for educational or internal use only. Secure the final environment according to your organization's policies.
