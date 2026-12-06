@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0
 **Last Updated:** Dec 6, 2026
-**Author:** [Your Company/Team Name]
+**Author:** Ahmed Alghazali
 
 ## Overview
 
