@@ -1,0 +1,10 @@
+* text=auto
+
+# The VBA editor expects Windows line endings when importing modules
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
+
+*.docx binary
+*.xlsx binary
+*.png binary
