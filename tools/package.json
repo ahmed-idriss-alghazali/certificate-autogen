@@ -1,0 +1,13 @@
+{
+  "name": "certificate-autogen-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rebuilds the Word certificate templates in ../templates",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build-templates.js"
+  },
+  "dependencies": {
+    "docx": "^9.5.0"
+  }
+}

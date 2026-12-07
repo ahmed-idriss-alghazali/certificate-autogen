@@ -1,0 +1,15 @@
+# Node tooling (template builder)
+node_modules/
+
+# Generated output and local workbooks
+OutputCert/
+*.pdf
+*.xlsm
+~$*
+*.tmp
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
