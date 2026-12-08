@@ -1,9 +1,9 @@
 # Certificate AutoGen
 
 ![Excel](https://img.shields.io/badge/Excel-VBA-217346?logo=microsoftexcel&logoColor=white)
-![Word](https://img.shields.io/badge/Word-templates-2B579A?logo=microsoftword&logoColor=white)
-![Outlook](https://img.shields.io/badge/Outlook-email-0078D4?logo=microsoftoutlook&logoColor=white)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![Word](https://img.shields.io/badge/Word-templates-2D6A4F?logo=microsoftword&logoColor=white)
+![Outlook](https://img.shields.io/badge/Outlook-email-52796F?logo=microsoftoutlook&logoColor=white)
+![License: MIT](https://img.shields.io/badge/license-MIT-84A98C)
 
 **Author:** Ahmed Alghazali
 

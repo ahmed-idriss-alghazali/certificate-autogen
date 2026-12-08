@@ -28,14 +28,17 @@ const {
   VerticalPositionRelativeFrom,
   WidthType,
 } = require("docx");
+const { strFromU8, strToU8, unzipSync, zipSync } = require("fflate");
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT_DIR = path.join(ROOT, "templates");
 const BACKGROUND = path.join(ROOT, "assets", "certificate-background.png");
 
 const ORG_NAME = "ACME TRAINING CENTER";
-const NAVY = "1B3350";
-const GOLD = "B08C46";
+// "Forest & Silver" palette
+const FOREST = "14532D"; // titles, names
+const SAGE = "5B7F64"; // deep sage for small accent text (sage #84A98C is too light for text)
+const SILVER = "9CA3AF"; // rules under names and signatures
 const GRAY = "5F636E";
 
 // A4 landscape, in twips (1/20 pt)
@@ -74,7 +77,7 @@ function line(text, opts = {}) {
   });
 }
 
-const goldRule = (side) => ({ [side]: { style: BorderStyle.SINGLE, size: 6, color: GOLD, space: 2 } });
+const silverRule = (side) => ({ [side]: { style: BorderStyle.SINGLE, size: 6, color: SILVER, space: 2 } });
 
 function signatureCell(value, label) {
   return new TableCell({
@@ -82,8 +85,8 @@ function signatureCell(value, label) {
     borders: NO_BORDERS,
     verticalAlign: VerticalAlign.BOTTOM,
     children: [
-      line(value, { font: "Georgia", size: 30, color: NAVY, italics: true, after: 40 }),
-      line(label, { font: "Segoe UI Semibold", size: 17, color: GRAY, spacing: 20, indent: 600, border: goldRule("top"), after: 120 }),
+      line(value, { font: "Georgia", size: 30, color: FOREST, italics: true, after: 40 }),
+      line(label, { font: "Segoe UI Semibold", size: 17, color: GRAY, spacing: 20, indent: 600, border: silverRule("top"), after: 120 }),
     ],
   });
 }
@@ -96,7 +99,7 @@ function qrCell() {
     children: [
       // The macro finds this tag, deletes it and inserts the QR image here.
       line("[QRCode]", { size: 16, after: 20 }),
-      line("ID: [CertificateID]", { font: "Segoe UI Semibold", size: 17, color: NAVY }),
+      line("ID: [CertificateID]", { font: "Segoe UI Semibold", size: 17, color: FOREST }),
       line("Scan to verify", { size: 15, after: 120 }),
     ],
   });
@@ -159,22 +162,22 @@ function buildDocument(type, background) {
         },
         headers: { default: header },
         children: [
-          line(ORG_NAME, { font: "Segoe UI Semibold", size: 20, color: GOLD, spacing: 60, after: 200 }),
-          line("CERTIFICATE", { font: "Georgia", size: 88, color: NAVY, bold: true, spacing: 120 }),
-          line(type.sub, { font: "Georgia", size: 30, color: GOLD, spacing: 80, after: 420 }),
+          line(ORG_NAME, { font: "Segoe UI Semibold", size: 20, color: SAGE, spacing: 60, after: 200 }),
+          line("CERTIFICATE", { font: "Georgia", size: 88, color: FOREST, bold: true, spacing: 120 }),
+          line(type.sub, { font: "Georgia", size: 30, color: SAGE, spacing: 80, after: 420 }),
           line("This certificate is proudly presented to", { italics: true, after: 80 }),
           line("[EmployeeName]", {
             font: "Georgia",
             size: 64,
-            color: NAVY,
+            color: FOREST,
             italics: true,
             indent: 3400,
-            border: goldRule("bottom"),
+            border: silverRule("bottom"),
             after: 40,
           }),
           line("Employee ID: [EmployeeID]", { size: 19, spacing: 20, after: 240 }),
           line(type.lead, { after: 80 }),
-          line("[ProgramName]", { font: "Georgia", size: 38, color: NAVY, bold: true, after: 420 }),
+          line("[ProgramName]", { font: "Georgia", size: 38, color: FOREST, bold: true, after: 420 }),
           footerTable,
           new Paragraph({ spacing: { before: 0, after: 0 }, children: [new TextRun({ text: "", size: 2 })] }),
         ],
@@ -183,11 +186,46 @@ function buildDocument(type, background) {
   });
 }
 
+// The docx package ships Word's stock theme and heading/hyperlink styles
+// (blues, orange and gold). Swap them for the palette above so every colour
+// in the package matches the certificate design.
+const THEME_COLORS = {
+  dk2: "3F4A44",
+  lt2: "E8EBE6",
+  accent1: "2D6A4F",
+  accent2: "84A98C",
+  accent3: "52796F",
+  accent4: "9CA3AF",
+  accent5: "5B7F64",
+  accent6: "6B7280",
+  hlink: "2D6A4F",
+  folHlink: "52796F",
+};
+const STYLE_COLOR = "2D6A4F"; // headings / hyperlink style in styles.xml
+
+function recolorPackage(buffer) {
+  const files = unzipSync(new Uint8Array(buffer));
+  const theme = "word/theme/theme1.xml";
+  const styles = "word/styles.xml";
+  if (files[theme]) {
+    let xml = strFromU8(files[theme]);
+    for (const [slot, hex] of Object.entries(THEME_COLORS)) {
+      xml = xml.replace(new RegExp(`(<a:${slot}>\\s*<a:srgbClr val=")[0-9A-Fa-f]{6}`), `$1${hex}`);
+    }
+    files[theme] = strToU8(xml);
+  }
+  if (files[styles]) {
+    const xml = strFromU8(files[styles]).replace(/(<w:color w:val=")[0-9A-Fa-f]{6}/g, `$1${STYLE_COLOR}`);
+    files[styles] = strToU8(xml);
+  }
+  return Buffer.from(zipSync(files, { level: 6 }));
+}
+
 async function main() {
   const background = fs.readFileSync(BACKGROUND);
   fs.mkdirSync(OUT_DIR, { recursive: true });
   for (const type of TYPES) {
-    const buffer = await Packer.toBuffer(buildDocument(type, background));
+    const buffer = recolorPackage(await Packer.toBuffer(buildDocument(type, background)));
     const out = path.join(OUT_DIR, type.file);
     fs.writeFileSync(out, buffer);
     console.log("wrote", path.relative(ROOT, out));
